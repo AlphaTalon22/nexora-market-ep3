@@ -1,0 +1,310 @@
+<section class="encabezado">
+  <div>
+    <h1 class="titulo">Administración de RabbitMQ</h1>
+    <p class="subtitulo">Nodos, colas, exchanges y bindings del broker.</p>
+  </div>
+</section>
+
+@if (cargando()) {
+  <div class="estado-carga">
+    <mat-spinner diameter="42"></mat-spinner>
+    <p>Consultando RabbitMQ...</p>
+  </div>
+} @else if (error(); as mensaje) {
+  <div class="estado-error">
+    <mat-icon>error_outline</mat-icon>
+    <h3>No se pudo cargar la administración de RabbitMQ</h3>
+    <p>{{ mensaje }}</p>
+    <button mat-flat-button color="primary" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <section class="panel">
+    <h2><mat-icon>dns</mat-icon> Nodos</h2>
+    @if (nodos().length === 0) {
+      <p class="vacio">No hay nodos registrados.</p>
+    } @else {
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th>Tipo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (nodo of nodos(); track nodo.nombre) {
+            <tr>
+              <td class="codigo">{{ nodo.nombre }}</td>
+              <td>{{ nodo.estado }}</td>
+              <td>{{ nodo.tipo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <section class="panel">
+    <h2><mat-icon>inbox</mat-icon> Colas</h2>
+
+    <div class="form-crear">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input
+          matInput
+          [value]="colaNombre()"
+          (input)="colaNombre.set($any($event.target).value)"
+          placeholder="ej: nexora.mi-cola.q"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Exchange DLQ (opcional)</mat-label>
+        <input
+          matInput
+          [value]="colaDlx()"
+          (input)="colaDlx.set($any($event.target).value)"
+          placeholder="ej: nexora.dlx.direct"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Routing key DLQ (opcional)</mat-label>
+        <input
+          matInput
+          [value]="colaDlrk()"
+          (input)="colaDlrk.set($any($event.target).value)"
+          placeholder="ej: mi-cola.dead"
+        />
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" (click)="crearCola()">Crear cola</button>
+    </div>
+
+    @if (colas().length === 0) {
+      <p class="vacio">No hay colas registradas.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Mensajes</th>
+              <th>Consumidores</th>
+              <th>DLQ</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cola of colas(); track cola.nombre) {
+              <tr>
+                <td class="codigo">{{ cola.nombre }}</td>
+                <td>{{ cola.mensajes }}</td>
+                <td>{{ cola.consumidores }}</td>
+                <td class="codigo">{{ cola.dlq ?? '—' }}</td>
+                <td>
+                  <button mat-button color="warn" (click)="solicitarEliminarCola(cola)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+
+              @if (confirmacionCola() === cola.nombre) {
+                <tr class="fila-edicion">
+                  <td colspan="5">
+                    <div class="confirmacion">
+                      <mat-icon>warning</mat-icon>
+                      <span>
+                        ¿Eliminar la cola <strong>{{ cola.nombre }}</strong>? Esta acción no se
+                        puede deshacer.
+                      </span>
+                      <button mat-flat-button color="warn" (click)="confirmarEliminarCola(cola)">
+                        Eliminar
+                      </button>
+                      <button mat-button (click)="cancelarEliminarCola()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="panel">
+    <h2><mat-icon>swap_horiz</mat-icon> Exchanges</h2>
+
+    <div class="form-crear">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input
+          matInput
+          [value]="exchangeNombre()"
+          (input)="exchangeNombre.set($any($event.target).value)"
+          placeholder="ej: nexora.mi-exchange.topic"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo</mat-label>
+        <mat-select
+          [value]="exchangeTipo()"
+          (selectionChange)="exchangeTipo.set($event.value)"
+        >
+          <mat-option value="DIRECT">DIRECT</mat-option>
+          <mat-option value="TOPIC">TOPIC</mat-option>
+          <mat-option value="FANOUT">FANOUT</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" (click)="crearExchange()">Crear exchange</button>
+    </div>
+
+    @if (exchanges().length === 0) {
+      <p class="vacio">No hay exchanges registrados.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Tipo</th>
+              <th>Durable</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (exchange of exchanges(); track exchange.nombre) {
+              <tr>
+                <td class="codigo">{{ exchange.nombre }}</td>
+                <td>{{ exchange.tipo }}</td>
+                <td>{{ exchange.durable ? 'Sí' : 'No' }}</td>
+                <td>
+                  <button mat-button color="warn" (click)="solicitarEliminarExchange(exchange)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+
+              @if (confirmacionExchange() === exchange.nombre) {
+                <tr class="fila-edicion">
+                  <td colspan="4">
+                    <div class="confirmacion">
+                      <mat-icon>warning</mat-icon>
+                      <span>
+                        ¿Eliminar el exchange <strong>{{ exchange.nombre }}</strong>? Esta acción
+                        no se puede deshacer.
+                      </span>
+                      <button
+                        mat-flat-button
+                        color="warn"
+                        (click)="confirmarEliminarExchange(exchange)"
+                      >
+                        Eliminar
+                      </button>
+                      <button mat-button (click)="cancelarEliminarExchange()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="panel">
+    <h2><mat-icon>link</mat-icon> Bindings</h2>
+
+    <div class="form-crear">
+      <mat-form-field appearance="outline">
+        <mat-label>Exchange</mat-label>
+        <input
+          matInput
+          [value]="bindingExchange()"
+          (input)="bindingExchange.set($any($event.target).value)"
+          placeholder="ej: nexora.eventos.topic"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Cola</mat-label>
+        <input
+          matInput
+          [value]="bindingCola()"
+          (input)="bindingCola.set($any($event.target).value)"
+          placeholder="ej: nexora.notificaciones.q"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Routing key</mat-label>
+        <input
+          matInput
+          [value]="bindingRoutingKey()"
+          (input)="bindingRoutingKey.set($any($event.target).value)"
+          placeholder="ej: pedido.*"
+        />
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" (click)="crearBinding()">Crear binding</button>
+    </div>
+
+    @if (bindings().length === 0) {
+      <p class="vacio">No hay bindings registrados.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Exchange</th>
+              <th>Cola</th>
+              <th>Routing key</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (binding of bindings(); track binding.exchange + '-' + binding.cola + '-' + binding.routingKey) {
+              <tr>
+                <td class="codigo">{{ binding.exchange }}</td>
+                <td class="codigo">{{ binding.cola }}</td>
+                <td class="codigo">{{ binding.routingKey }}</td>
+                <td>
+                  <button mat-button color="warn" (click)="solicitarEliminarBinding(binding)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+
+              @if (confirmacionBinding() === binding) {
+                <tr class="fila-edicion">
+                  <td colspan="4">
+                    <div class="confirmacion">
+                      <mat-icon>warning</mat-icon>
+                      <span>
+                        ¿Eliminar el binding <strong>{{ binding.exchange }}</strong> →
+                        <strong>{{ binding.cola }}</strong> con routing key
+                        <strong>{{ binding.routingKey }}</strong>?
+                      </span>
+                      <button
+                        mat-flat-button
+                        color="warn"
+                        (click)="confirmarEliminarBinding(binding)"
+                      >
+                        Eliminar
+                      </button>
+                      <button mat-button (click)="cancelarEliminarBinding()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

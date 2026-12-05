@@ -13,6 +13,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.ErrorResponse;
@@ -85,6 +87,28 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleAmqp(AmqpException ex) {
 		log.error("[ADMIN] RabbitMQ rechazó la operación: {}", ex.getMessage());
 		return error(HttpStatus.BAD_GATEWAY, "RabbitMQ rechazó la operación: " + ex.getMessage(), List.of());
+	}
+
+	@ExceptionHandler(ResourceAccessException.class)
+	public ResponseEntity<ErrorResponse> handleManagementCaido(ResourceAccessException ex) {
+		log.error("[ADMIN] No se pudo consultar la API de administración de RabbitMQ: {}", ex.getMessage());
+		return error(HttpStatus.SERVICE_UNAVAILABLE,
+				"La API de administración de RabbitMQ no está disponible en este momento", List.of());
+	}
+
+	@ExceptionHandler(RestClientResponseException.class)
+	public ResponseEntity<ErrorResponse> handleManagementRespuesta(RestClientResponseException ex) {
+		log.error("[ADMIN] La API de administración de RabbitMQ respondió {}: {}", ex.getStatusCode(),
+				ex.getMessage());
+		return error(HttpStatus.BAD_GATEWAY,
+				"La API de administración de RabbitMQ respondió con un error", List.of());
+	}
+
+	@ExceptionHandler(RabbitManagementException.class)
+	public ResponseEntity<ErrorResponse> handleManagementInvalido(RabbitManagementException ex) {
+		log.error("[ADMIN] Respuesta inválida de la API de administración de RabbitMQ: {}", ex.getMessage());
+		return error(HttpStatus.BAD_GATEWAY,
+				"La API de administración de RabbitMQ devolvió una respuesta inválida", List.of());
 	}
 
 	private ResponseEntity<ErrorResponse> error(HttpStatus status, String mensaje, List<String> detalles) {

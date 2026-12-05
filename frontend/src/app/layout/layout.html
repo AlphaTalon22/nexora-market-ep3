@@ -10,7 +10,8 @@
       <a mat-button routerLink="/catalogo" routerLinkActive="activo">Catálogo</a>
       <a mat-button routerLink="/pedidos" routerLinkActive="activo">Mis pedidos</a>
       <a mat-button routerLink="/dashboard" routerLinkActive="activo">Dashboard</a>
-      <a mat-button routerLink="/admin-kafka" routerLinkActive="activo">Admin</a>
+      <a mat-button routerLink="/admin-kafka" routerLinkActive="activo">Admin Kafka</a>
+      <a mat-button routerLink="/admin-rabbitmq" routerLinkActive="activo">Admin RabbitMQ</a>
     </nav>
 
     <span class="espaciador"></span>
@@ -88,8 +89,12 @@
       <span>Dashboard</span>
     </button>
     <button mat-menu-item routerLink="/admin-kafka">
-      <mat-icon>admin_panel_settings</mat-icon>
-      <span>Administración</span>
+      <mat-icon>topic</mat-icon>
+      <span>Admin Kafka</span>
+    </button>
+    <button mat-menu-item routerLink="/admin-rabbitmq">
+      <mat-icon>hub</mat-icon>
+      <span>Admin RabbitMQ</span>
     </button>
     @if (auth.autenticado()) {
       <button mat-menu-item (click)="auth.cerrarSesion()">

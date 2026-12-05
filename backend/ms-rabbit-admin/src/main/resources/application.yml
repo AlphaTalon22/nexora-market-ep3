@@ -11,6 +11,11 @@ spring:
     addresses: ${RABBITMQ_ADDRESSES:localhost:5672,localhost:5673}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASS:guest}
+
+nexora:
+  rabbit:
+    management:
+      url: ${RABBITMQ_MGMT_URL:http://localhost:15672}
   security:
     oauth2:
       resourceserver:

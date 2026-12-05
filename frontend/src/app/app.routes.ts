@@ -56,11 +56,12 @@ export const routes: Routes = [
         path: 'admin-rabbitmq',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion),
+          import('./features/admin-rabbitmq/admin-rabbitmq').then(
+            (m) => m.AdminRabbitmqComponent,
+          ),
         data: {
           titulo: 'Administración de RabbitMQ',
-          descripcion:
-            'Colas, exchanges y bindings vía ms-rabbit-admin — se habilitará próximamente.',
+          descripcion: 'Nodos, colas, exchanges y bindings vía ms-rabbit-admin.',
         },
       },
       {

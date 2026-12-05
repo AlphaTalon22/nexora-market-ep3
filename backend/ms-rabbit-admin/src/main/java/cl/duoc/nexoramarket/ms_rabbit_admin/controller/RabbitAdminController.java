@@ -1,5 +1,7 @@
 package cl.duoc.nexoramarket.ms_rabbit_admin.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,11 +16,13 @@ import org.springframework.web.bind.annotation.RestController;
 import cl.duoc.nexoramarket.ms_rabbit_admin.dto.BindingRequest;
 import cl.duoc.nexoramarket.ms_rabbit_admin.dto.CrearColaRequest;
 import cl.duoc.nexoramarket.ms_rabbit_admin.dto.CrearExchangeRequest;
+import cl.duoc.nexoramarket.ms_rabbit_admin.dto.RabbitManagementDtos.BindingResponse;
+import cl.duoc.nexoramarket.ms_rabbit_admin.dto.RabbitManagementDtos.ColaResponse;
+import cl.duoc.nexoramarket.ms_rabbit_admin.dto.RabbitManagementDtos.ExchangeResponse;
+import cl.duoc.nexoramarket.ms_rabbit_admin.dto.RabbitManagementDtos.NodoResponse;
 import cl.duoc.nexoramarket.ms_rabbit_admin.dto.ReglasNombres;
-import cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.BindingResponse;
-import cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.ColaResponse;
-import cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.ExchangeResponse;
 import cl.duoc.nexoramarket.ms_rabbit_admin.service.RabbitAdminService;
+import cl.duoc.nexoramarket.ms_rabbit_admin.service.RabbitManagementService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 
@@ -26,6 +30,10 @@ import jakarta.validation.constraints.Pattern;
  * API REST de administración de RabbitMQ (expuesta a través del frontend en /api/rabbit-admin/**).
  *
  * <pre>
+ * GET    /api/rabbit-admin/nodes                  listar nodos          200
+ * GET    /api/rabbit-admin/queues                 listar colas          200
+ * GET    /api/rabbit-admin/exchanges              listar exchanges      200
+ * GET    /api/rabbit-admin/bindings               listar bindings       200
  * POST   /api/rabbit-admin/queues                 crear cola           201 / 400 / 409
  * GET    /api/rabbit-admin/queues/{nombre}        ver estado de cola   200 / 404
  * DELETE /api/rabbit-admin/queues/{nombre}        eliminar cola        204 / 404
@@ -40,20 +48,45 @@ import jakarta.validation.constraints.Pattern;
 public class RabbitAdminController {
 
 	private final RabbitAdminService adminService;
+	private final RabbitManagementService managementService;
 
-	public RabbitAdminController(RabbitAdminService adminService) {
+	public RabbitAdminController(RabbitAdminService adminService, RabbitManagementService managementService) {
 		this.adminService = adminService;
+		this.managementService = managementService;
+	}
+
+	// ------------------------- Consultas -------------------------
+
+	@GetMapping("/nodes")
+	public List<NodoResponse> nodos() {
+		return managementService.nodos();
+	}
+
+	@GetMapping("/queues")
+	public List<ColaResponse> colas() {
+		return managementService.colas();
+	}
+
+	@GetMapping("/exchanges")
+	public List<ExchangeResponse> exchanges() {
+		return managementService.exchanges();
+	}
+
+	@GetMapping("/bindings")
+	public List<BindingResponse> bindings() {
+		return managementService.bindings();
 	}
 
 	// ----------------------------- Colas -----------------------------
 
 	@PostMapping("/queues")
-	public ResponseEntity<ColaResponse> crearCola(@Valid @RequestBody CrearColaRequest request) {
+	public ResponseEntity<cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.ColaResponse> crearCola(
+			@Valid @RequestBody CrearColaRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(adminService.crearCola(request));
 	}
 
 	@GetMapping("/queues/{nombre}")
-	public ColaResponse obtenerCola(@PathVariable
+	public cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.ColaResponse obtenerCola(@PathVariable
 			@Pattern(regexp = ReglasNombres.NOMBRE_RECURSO, message = ReglasNombres.NOMBRE_RECURSO_MENSAJE)
 			String nombre) {
 		return adminService.obtenerCola(nombre);
@@ -70,7 +103,8 @@ public class RabbitAdminController {
 	// --------------------------- Exchanges ---------------------------
 
 	@PostMapping("/exchanges")
-	public ResponseEntity<ExchangeResponse> crearExchange(@Valid @RequestBody CrearExchangeRequest request) {
+	public ResponseEntity<cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.ExchangeResponse> crearExchange(
+			@Valid @RequestBody CrearExchangeRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(adminService.crearExchange(request));
 	}
 
@@ -85,7 +119,8 @@ public class RabbitAdminController {
 	// ---------------------------- Bindings ----------------------------
 
 	@PostMapping("/bindings")
-	public ResponseEntity<BindingResponse> crearBinding(@Valid @RequestBody BindingRequest request) {
+	public ResponseEntity<cl.duoc.nexoramarket.ms_rabbit_admin.dto.Respuestas.BindingResponse> crearBinding(
+			@Valid @RequestBody BindingRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(adminService.crearBinding(request));
 	}
 

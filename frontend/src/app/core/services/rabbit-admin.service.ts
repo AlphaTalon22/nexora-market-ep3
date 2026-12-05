@@ -1,46 +1,61 @@
-import { Injectable } from '@angular/core';
-import { Observable, delay, of } from 'rxjs';
-import { BindingRabbit, ColaRabbit, ExchangeRabbit, NodoRabbit } from '../models/rabbit-admin';
-
-const NODOS: NodoRabbit[] = [
-  { nombre: 'rabbit@rabbitmq-1', estado: 'running' },
-  { nombre: 'rabbit@rabbitmq-2', estado: 'running' },
-];
-
-const COLAS: ColaRabbit[] = [
-  { nombre: 'nexora.notificaciones.q', mensajes: 0, consumidores: 1, dlq: 'nexora.notificaciones.dlq' },
-  { nombre: 'nexora.pedidos.pagos.q', mensajes: 0, consumidores: 1, dlq: 'nexora.pedidos.pagos.dlq' },
-  { nombre: 'nexora.boletas.q', mensajes: 0, consumidores: 1, dlq: 'nexora.boletas.dlq' },
-];
-
-const EXCHANGES: ExchangeRabbit[] = [
-  { nombre: 'nexora.eventos.topic', tipo: 'topic' },
-  { nombre: 'nexora.documentos.direct', tipo: 'direct' },
-  { nombre: 'nexora.dlx.direct', tipo: 'direct' },
-];
-
-const BINDINGS: BindingRabbit[] = [
-  { exchange: 'nexora.eventos.topic', cola: 'nexora.notificaciones.q', routingKey: 'pedido.*' },
-  { exchange: 'nexora.eventos.topic', cola: 'nexora.notificaciones.q', routingKey: 'pago.*' },
-  { exchange: 'nexora.eventos.topic', cola: 'nexora.pedidos.pagos.q', routingKey: 'pago.*' },
-  { exchange: 'nexora.documentos.direct', cola: 'nexora.boletas.q', routingKey: 'boleta.generar' },
-];
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  BindingRabbit,
+  ColaRabbit,
+  CrearBindingRequest,
+  CrearColaRequest,
+  CrearExchangeRequest,
+  ExchangeRabbit,
+  NodoRabbit,
+} from '../models/rabbit-admin';
 
 @Injectable({ providedIn: 'root' })
 export class RabbitAdminService {
+  private readonly http = inject(HttpClient);
+
   nodos(): Observable<NodoRabbit[]> {
-    return of([...NODOS]).pipe(delay(200));
+    return this.http.get<NodoRabbit[]>('/api/rabbit-admin/nodes');
   }
 
   colas(): Observable<ColaRabbit[]> {
-    return of([...COLAS]).pipe(delay(250));
+    return this.http.get<ColaRabbit[]>('/api/rabbit-admin/queues');
   }
 
   exchanges(): Observable<ExchangeRabbit[]> {
-    return of([...EXCHANGES]).pipe(delay(250));
+    return this.http.get<ExchangeRabbit[]>('/api/rabbit-admin/exchanges');
   }
 
   bindings(): Observable<BindingRabbit[]> {
-    return of([...BINDINGS]).pipe(delay(250));
+    return this.http.get<BindingRabbit[]>('/api/rabbit-admin/bindings');
+  }
+
+  crearCola(request: CrearColaRequest): Observable<ColaRabbit> {
+    return this.http.post<ColaRabbit>('/api/rabbit-admin/queues', request);
+  }
+
+  eliminarCola(nombre: string): Observable<void> {
+    return this.http.delete<void>(`/api/rabbit-admin/queues/${encodeURIComponent(nombre)}`);
+  }
+
+  crearExchange(request: CrearExchangeRequest): Observable<ExchangeRabbit> {
+    return this.http.post<ExchangeRabbit>('/api/rabbit-admin/exchanges', request);
+  }
+
+  eliminarExchange(nombre: string): Observable<void> {
+    return this.http.delete<void>(`/api/rabbit-admin/exchanges/${encodeURIComponent(nombre)}`);
+  }
+
+  crearBinding(request: CrearBindingRequest): Observable<BindingRabbit> {
+    return this.http.post<BindingRabbit>('/api/rabbit-admin/bindings', request);
+  }
+
+  eliminarBinding(request: CrearBindingRequest): Observable<void> {
+    const params = new HttpParams()
+      .set('cola', request.cola)
+      .set('exchange', request.exchange)
+      .set('routingKey', request.routingKey);
+    return this.http.delete<void>('/api/rabbit-admin/bindings', { params });
   }
 }
