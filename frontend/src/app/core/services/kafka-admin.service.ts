@@ -1,7 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { ClusterInfo, ConsumerGroupKafka, TopicoKafka } from '../models/kafka-admin';
 
 @Injectable({ providedIn: 'root' })
@@ -33,17 +32,17 @@ export class KafkaAdminService {
     });
   }
 
-  actualizarConfiguracion(nombre: string, configuracion: Map<string, string>): Observable<{ nombre: string; mensaje: string }> {
+  actualizarConfiguracion(nombre: string, configuracion: Record<string, string>): Observable<{ nombre: string; mensaje: string }> {
     return this.http.put<{ nombre: string; mensaje: string }>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/configuracion`, { configuracion });
   }
 
   aumentarParticiones(nombre: string, total: number): Observable<{ nombre: string; mensaje: string }> {
-    return this.http.post<{ nombre: string; mensaje: string }>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/particiones`, { particulas: total });
+    return this.http.post<{ nombre: string; mensaje: string }>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/particiones`, { particiones: total });
   }
 
   eliminarTopico(nombre: string, forzar = false): Observable<any> {
-    const params = new HttpParams().set('forzar', forzar ? 'true' : 'false');
     const url = `/api/kafka-admin/topicos/${encodeURIComponent(nombre)}`;
-    return this.http.delete(url, { params });
+    const options = forzar ? { params: new HttpParams().set('forzar', 'true') } : {};
+    return this.http.delete(url, options);
   }
 }

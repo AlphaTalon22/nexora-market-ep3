@@ -1,0 +1,14 @@
+@if (cluster$ | async; as cluster) {
+  <h3>Clúster Kafka</h3>
+  <pre>{{ cluster | json }}</pre>
+}
+
+@if (topicos$ | async; as topicos) {
+  <h3>Tópicos</h3>
+  <pre>{{ topicos | json }}</pre>
+}
+
+@if (grupos$ | async; as grupos) {
+  <h3>Grupos de consumidores</h3>
+  <pre>{{ grupos | json }}</pre>
+}

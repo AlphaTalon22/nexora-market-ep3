@@ -26,4 +26,6 @@ application-secrets*.properties
 *.tfstate
 *.tfstate.backup
 terraform.tfvars
+*.pem
+*.tfplan
 *.zip
