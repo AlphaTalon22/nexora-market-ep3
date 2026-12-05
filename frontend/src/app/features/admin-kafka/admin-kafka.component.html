@@ -1,14 +1,375 @@
-@if (cluster$ | async; as cluster) {
-  <h3>Clúster Kafka</h3>
-  <pre>{{ cluster | json }}</pre>
-}
+<section class="encabezado">
+  <div>
+    <h1 class="titulo">Administración de Kafka</h1>
+    <p class="subtitulo">Clúster, tópicos, particiones y consumer groups del marketplace.</p>
+  </div>
+</section>
 
-@if (topicos$ | async; as topicos) {
-  <h3>Tópicos</h3>
-  <pre>{{ topicos | json }}</pre>
-}
+@if (cargando()) {
+  <div class="estado-carga">
+    <mat-spinner diameter="42"></mat-spinner>
+    <p>Consultando el clúster Kafka...</p>
+  </div>
+} @else if (error(); as mensaje) {
+  <div class="estado-error">
+    <mat-icon>error_outline</mat-icon>
+    <h3>No se pudo cargar la administración de Kafka</h3>
+    <p>{{ mensaje }}</p>
+    <button mat-flat-button color="primary" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  @if (cluster(); as c) {
+    <section class="panel">
+      <h2><mat-icon>dns</mat-icon> Clúster Kafka</h2>
+      <p class="subtitulo">
+        Controller: broker {{ c.controller.id }} · {{ c.controller.host }}:{{ c.controller.puerto }}
+      </p>
 
-@if (grupos$ | async; as grupos) {
-  <h3>Grupos de consumidores</h3>
-  <pre>{{ grupos | json }}</pre>
+      @if (c.brokers.length === 0) {
+        <p class="vacio">No hay brokers registrados.</p>
+      } @else {
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Host</th>
+              <th>Puerto</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (broker of c.brokers; track broker.id) {
+              <tr>
+                <td>{{ broker.id }}</td>
+                <td class="codigo">{{ broker.host }}</td>
+                <td>{{ broker.puerto }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+
+  <section class="panel">
+    <h2><mat-icon>add_circle</mat-icon> Crear tópico</h2>
+    <div class="form-crear">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre</mat-label>
+        <input
+          matInput
+          [value]="crearNombre()"
+          (input)="crearNombre.set($any($event.target).value)"
+          placeholder="ej: nexora.mi-topico"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Particiones</mat-label>
+        <input
+          matInput
+          type="number"
+          min="1"
+          [value]="crearParticiones()"
+          (input)="crearParticiones.set($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Réplicas</mat-label>
+        <input
+          matInput
+          type="number"
+          min="1"
+          [value]="crearReplicas()"
+          (input)="crearReplicas.set($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" (click)="crearTopico()">Crear tópico</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><mat-icon>topic</mat-icon> Tópicos</h2>
+
+    @if (topicos().length === 0) {
+      <p class="vacio">No hay tópicos registrados.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Particiones</th>
+              <th>Réplicas</th>
+              <th>Retención</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (topico of topicos(); track topico.nombre) {
+              <tr>
+                <td class="codigo">{{ topico.nombre }}</td>
+                <td>{{ topico.particiones }}</td>
+                <td>{{ topico.replicas }}</td>
+                <td>{{ topico.retencionMs }} ms</td>
+                <td>
+                  <div class="acciones">
+                    <button mat-button (click)="verDetalle(topico)">Detalle</button>
+                    <button mat-button (click)="editarRetencion(topico)">Retención</button>
+                    <button mat-button (click)="editarParticiones(topico)">Particiones</button>
+                    <button mat-button color="warn" (click)="solicitarEliminar(topico)">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+
+              @if (edicionRetencion() === topico.nombre) {
+                <tr class="fila-edicion">
+                  <td colspan="5">
+                    <div class="form-inline">
+                      <mat-form-field appearance="outline" class="campo-inline">
+                        <mat-label>retention.ms</mat-label>
+                        <input
+                          matInput
+                          type="number"
+                          min="0"
+                          [value]="retencionMs()"
+                          (input)="retencionMs.set($any($event.target).value)"
+                        />
+                      </mat-form-field>
+                      <button mat-flat-button color="primary" (click)="guardarRetencion(topico)">
+                        Guardar
+                      </button>
+                      <button mat-button (click)="cancelarRetencion()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+
+              @if (edicionParticiones() === topico.nombre) {
+                <tr class="fila-edicion">
+                  <td colspan="5">
+                    <div class="form-inline">
+                      <mat-form-field appearance="outline" class="campo-inline">
+                        <mat-label>Nuevo total de particiones</mat-label>
+                        <input
+                          matInput
+                          type="number"
+                          [min]="topico.particiones + 1"
+                          [value]="particionesNuevas()"
+                          (input)="particionesNuevas.set($any($event.target).value)"
+                        />
+                      </mat-form-field>
+                      <button mat-flat-button color="primary" (click)="guardarParticiones(topico)">
+                        Guardar
+                      </button>
+                      <button mat-button (click)="cancelarParticiones()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+
+              @if (confirmacionEliminar() === topico.nombre) {
+                <tr class="fila-edicion">
+                  <td colspan="5">
+                    <div class="confirmacion">
+                      <mat-icon>warning</mat-icon>
+                      <span>
+                        ¿Eliminar el tópico <strong>{{ topico.nombre }}</strong>? Esta acción no se
+                        puede deshacer.
+                      </span>
+                      <button mat-flat-button color="warn" (click)="confirmarEliminar(topico)">
+                        Eliminar
+                      </button>
+                      <button mat-button (click)="cancelarEliminar()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+
+              @if (forzarEliminar() === topico.nombre) {
+                <tr class="fila-edicion">
+                  <td colspan="5">
+                    <div class="confirmacion forzar">
+                      <mat-icon>report</mat-icon>
+                      <span>
+                        El tópico está protegido. ¿Forzar la eliminación de
+                        <strong>{{ topico.nombre }}</strong>?
+                      </span>
+                      <button mat-flat-button color="warn" (click)="forzarEliminacion(topico)">
+                        Forzar
+                      </button>
+                      <button mat-button (click)="cancelarEliminar()">Cancelar</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (detalleTopico(); as detalle) {
+    <section class="panel detalle">
+      <h2><mat-icon>info</mat-icon> Detalle de {{ detalle.nombre }}</h2>
+
+      <div class="detalle-grid">
+        <div>
+          <h3>Particiones</h3>
+          @if (detalle.particiones.length === 0) {
+            <p class="vacio">Sin particiones.</p>
+          } @else {
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Partición</th>
+                  <th>Líder</th>
+                  <th>Réplicas</th>
+                  <th>ISR</th>
+                  <th>Offset inicio</th>
+                  <th>Offset fin</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (particion of detalle.particiones; track particion.particion) {
+                  <tr>
+                    <td>{{ particion.particion }}</td>
+                    <td>{{ particion.lider ?? '—' }}</td>
+                    <td>{{ particion.replicas.join(', ') }}</td>
+                    <td>{{ particion.isr.join(', ') }}</td>
+                    <td>{{ particion.offsetInicio }}</td>
+                    <td>{{ particion.offsetFin }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        <div>
+          <h3>Configuración</h3>
+          @if (configuracionDetalle().length === 0) {
+            <p class="vacio">Sin configuración adicional.</p>
+          } @else {
+            <table class="tabla">
+              <tbody>
+                @for (entrada of configuracionDetalle(); track entrada[0]) {
+                  <tr>
+                    <td class="codigo">{{ entrada[0] }}</td>
+                    <td>{{ entrada[1] }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </div>
+
+      <button mat-button (click)="cerrarDetalle()">Cerrar detalle</button>
+    </section>
+  }
+
+  <section class="panel">
+    <h2><mat-icon>groups</mat-icon> Consumer groups</h2>
+
+    @if (grupos().length === 0) {
+      <p class="vacio">No hay consumer groups registrados.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Grupo</th>
+              <th>Estado</th>
+              <th>Lag total</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (grupo of grupos(); track grupo.grupo) {
+              <tr>
+                <td class="codigo">{{ grupo.grupo }}</td>
+                <td>{{ grupo.estado }}</td>
+                <td>{{ grupo.lagTotal }}</td>
+                <td>
+                  <button mat-button (click)="verLag(grupo)">Ver lag</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (grupoDetalle(); as detalle) {
+    <section class="panel detalle">
+      <h2><mat-icon>timeline</mat-icon> Lag de {{ detalle.grupo }}</h2>
+      <p class="subtitulo">Estado: {{ detalle.estado }}</p>
+
+      <div class="detalle-grid">
+        <div>
+          <h3>Miembros</h3>
+          @if (detalle.miembros.length === 0) {
+            <p class="vacio">Sin miembros activos.</p>
+          } @else {
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Miembro</th>
+                  <th>Client ID</th>
+                  <th>Host</th>
+                  <th>Particiones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (miembro of detalle.miembros; track miembro.miembroId) {
+                  <tr>
+                    <td class="codigo">{{ miembro.miembroId }}</td>
+                    <td>{{ miembro.clientId }}</td>
+                    <td>{{ miembro.host }}</td>
+                    <td>{{ miembro.particiones.join(', ') }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        <div>
+          <h3>Lag por partición</h3>
+          @if (detalle.lagPorParticion.length === 0) {
+            <p class="vacio">Sin datos de lag.</p>
+          } @else {
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>Tópico</th>
+                  <th>Partición</th>
+                  <th>Offset consumido</th>
+                  <th>Offset final</th>
+                  <th>Lag</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (lag of detalle.lagPorParticion; track lag.topico + '-' + lag.particion) {
+                  <tr>
+                    <td class="codigo">{{ lag.topico }}</td>
+                    <td>{{ lag.particion }}</td>
+                    <td>{{ lag.offsetConsumido }}</td>
+                    <td>{{ lag.offsetFinal }}</td>
+                    <td>{{ lag.lag }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </div>
+
+      <button mat-button (click)="cerrarLag()">Cerrar lag</button>
+    </section>
+  }
 }

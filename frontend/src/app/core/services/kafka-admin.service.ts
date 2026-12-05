@@ -1,7 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ClusterInfo, ConsumerGroupKafka, TopicoKafka } from '../models/kafka-admin';
+import {
+  ClusterInfo,
+  ConsumerGroupKafka,
+  GrupoDetalle,
+  OperacionResponse,
+  TopicoDetalle,
+  TopicoKafka,
+} from '../models/kafka-admin';
 
 @Injectable({ providedIn: 'root' })
 export class KafkaAdminService {
@@ -19,30 +26,35 @@ export class KafkaAdminService {
     return this.http.get<ConsumerGroupKafka[]>('/api/kafka-admin/grupos');
   }
 
-  detalleTopico(nombre: string): Observable<TopicoKafka> {
+  detalleTopico(nombre: string): Observable<TopicoDetalle> {
     const encoded = encodeURIComponent(nombre);
-    return this.http.get<TopicoKafka>(`/api/kafka-admin/topicos/${encoded}`);
+    return this.http.get<TopicoDetalle>(`/api/kafka-admin/topicos/${encoded}`);
   }
 
-  crearTopico(nombre: string, particiones: number, replicacion: number): Observable<{ nombre: string; mensaje: string }> {
-    return this.http.post<{ nombre: string; mensaje: string }>('/api/kafka-admin/topicos', {
+  detalleGrupo(id: string): Observable<GrupoDetalle> {
+    const encoded = encodeURIComponent(id);
+    return this.http.get<GrupoDetalle>(`/api/kafka-admin/grupos/${encoded}`);
+  }
+
+  crearTopico(nombre: string, particiones: number, replicacion: number): Observable<OperacionResponse> {
+    return this.http.post<OperacionResponse>('/api/kafka-admin/topicos', {
       nombre,
       particiones,
       replicacion,
     });
   }
 
-  actualizarConfiguracion(nombre: string, configuracion: Record<string, string>): Observable<{ nombre: string; mensaje: string }> {
-    return this.http.put<{ nombre: string; mensaje: string }>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/configuracion`, { configuracion });
+  actualizarConfiguracion(nombre: string, configuracion: Record<string, string>): Observable<OperacionResponse> {
+    return this.http.put<OperacionResponse>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/configuracion`, { configuracion });
   }
 
-  aumentarParticiones(nombre: string, total: number): Observable<{ nombre: string; mensaje: string }> {
-    return this.http.post<{ nombre: string; mensaje: string }>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/particiones`, { particiones: total });
+  aumentarParticiones(nombre: string, total: number): Observable<OperacionResponse> {
+    return this.http.post<OperacionResponse>(`/api/kafka-admin/topicos/${encodeURIComponent(nombre)}/particiones`, { particiones: total });
   }
 
-  eliminarTopico(nombre: string, forzar = false): Observable<any> {
+  eliminarTopico(nombre: string, forzar = false): Observable<void> {
     const url = `/api/kafka-admin/topicos/${encodeURIComponent(nombre)}`;
     const options = forzar ? { params: new HttpParams().set('forzar', 'true') } : {};
-    return this.http.delete(url, options);
+    return this.http.delete<void>(url, options);
   }
 }
