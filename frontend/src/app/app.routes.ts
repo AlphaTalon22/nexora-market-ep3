@@ -45,7 +45,7 @@ export const routes: Routes = [
         path: 'admin-kafka',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./features/en-construccion/en-construccion').then((m) => m.EnConstruccion),
+          import('./admin-kafka/admin-kafka').then((m) => m.AdminKafkaComponent),
         data: {
           titulo: 'Administración de Kafka',
           descripcion:
