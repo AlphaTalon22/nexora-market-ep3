@@ -83,6 +83,15 @@ resource "aws_vpc_security_group_ingress_rule" "infra_rabbit" {
   referenced_security_group_id = aws_security_group.apps.id
 }
 
+resource "aws_vpc_security_group_ingress_rule" "infra_rabbit_mgmt" {
+  security_group_id            = aws_security_group.infra.id
+  description                  = "API de management de RabbitMQ desde ms-rabbit-admin"
+  ip_protocol                  = "tcp"
+  from_port                    = 15672
+  to_port                      = 15672
+  referenced_security_group_id = aws_security_group.apps.id
+}
+
 # ---------- SG apps ----------
 
 resource "aws_vpc_security_group_ingress_rule" "apps_ssh" {

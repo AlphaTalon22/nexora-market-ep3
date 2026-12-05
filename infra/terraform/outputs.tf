@@ -50,5 +50,5 @@ output "frontend_url" {
 
 output "comando_subir_frontend" {
   description = "Comando para subir el build del frontend a la EC2 de apps"
-  value       = "scp -i $HOME\\.ssh\\labsuser.pem -r frontend/dist/frontend/browser ec2-user@${aws_eip.apps.public_ip}:/tmp/ && ssh -i $HOME\\.ssh\\labsuser.pem ec2-user@${aws_eip.apps.public_ip} \"rm -rf /usr/share/nginx/html/nexora/* && cp -r /tmp/browser/* /usr/share/nginx/html/nexora/\""
+  value       = "scp -i $HOME\\.ssh\\labsuser.pem -r frontend/dist/frontend/browser ec2-user@${aws_eip.apps.public_ip}:/tmp/ && ssh -i $HOME\\.ssh\\labsuser.pem ec2-user@${aws_eip.apps.public_ip} \"rm -rf /usr/share/nginx/html/nexora/* && cp -r /tmp/browser/* /usr/share/nginx/html/nexora/ && chmod -R a+rX /usr/share/nginx/html/nexora\""
 }
