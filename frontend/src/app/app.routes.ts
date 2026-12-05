@@ -48,8 +48,7 @@ export const routes: Routes = [
           import('./features/admin-kafka/admin-kafka').then((m) => m.AdminKafkaComponent),
         data: {
           titulo: 'Administración de Kafka',
-          descripcion:
-            'Tópicos, particiones, consumer groups y DLT del clúster — se habilitará próximamente.',
+          descripcion: 'Tópicos, particiones, consumer groups y DLT del clúster.',
         },
       },
       {
