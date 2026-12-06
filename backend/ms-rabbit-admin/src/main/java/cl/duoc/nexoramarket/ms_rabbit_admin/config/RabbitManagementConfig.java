@@ -8,11 +8,18 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class RabbitManagementConfig {
 
+	/**
+	 * Cliente HTTP para la API de management de RabbitMQ (Basic Auth con las mismas credenciales
+	 * del servicio). Se crea con RestClient.builder() porque en Spring Boot 4 el bean
+	 * RestClient.Builder autoconfigurado vive en el módulo spring-boot-restclient, que este
+	 * microservicio no incluye.
+	 */
 	@Bean
 	RestClient rabbitManagementRestClient(
-			RestClient.Builder builder,
 			@Value("${spring.rabbitmq.username:guest}") String username,
 			@Value("${spring.rabbitmq.password:guest}") String password) {
-		return builder.defaultHeaders(headers -> headers.setBasicAuth(username, password)).build();
+		return RestClient.builder()
+				.defaultHeaders(headers -> headers.setBasicAuth(username, password))
+				.build();
 	}
 }
